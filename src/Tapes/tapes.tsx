@@ -28,7 +28,7 @@ const albums = [
     title: "Wendy Wu",
     artist: "808Lang",
     cover: "/images/WendyWu.jpg", 
-    audioSrc: "/tapes/wendy wu 3.mp3",
+    audioSrc: "/tapes/beat 1022 LANG.mp3",
   },
   {
     id: "Brando X Lang",

@@ -7,12 +7,12 @@ const albums = [
     audioSrc: "/tapes/SW.mp3",
   },
   {
-  id: "Wendywu",
-  title: "Wendy Wu",
-  artist: "808Lang",
-  cover: "/images/newcover.jpg",
-  audioSrc: "/tapes/newtrack.mp3",
-},
+    id: "Wendywu",
+    title: "Wendy Wu",
+    artist: "808Lang",
+    cover: "/images/newcover.jpg",
+    audioSrc: "/tapes/newtrack.mp3",
+  },
   {
     id: "Brando X Lang",
     title: "Flu",

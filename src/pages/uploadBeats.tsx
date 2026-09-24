@@ -2,7 +2,13 @@ import { useEffect, useState } from "react";
 import { getAuth, User } from "firebase/auth";
 import { storage, db } from "../components/googleSignin/config";
 import { ref, uploadBytes, listAll, getDownloadURL } from "firebase/storage";
-import { doc, setDoc, collection } from "firebase/firestore";
+import {
+  doc,
+  setDoc,
+  arrayUnion,
+  updateDoc,
+  collection,
+} from "firebase/firestore";
 import { v4 } from "uuid";
 
 import { Box, Button, MenuButton, Text } from "@chakra-ui/react";
@@ -14,6 +20,10 @@ export default function UploadBeat() {
   const [message, setMessage] = useState("");
   const [audioList, setAudioList] = useState<string[]>([]);
   const [isAdmin, setIsAdmin] = useState(false);
+
+  const [coverUpload, setCoverUpload] = useState<File | null>(null);
+  const [individualPrice, setIndividualPrice] = useState("");
+  const [bundlePrice, setBundlePrice] = useState("");
 
   const [existingPackages, setExistingPackages] = useState<string[]>([]);
   const [isNewPackage, setIsNewPackage] = useState(false);
@@ -49,26 +59,75 @@ export default function UploadBeat() {
       setMessage("Please enter a tape name, beat name, and select a file.");
       return;
     }
-
+    if (isNewPackage) {
+      setMessage(
+        "Please create the package first before uploading beats to it.",
+      );
+      return;
+    }
     try {
       const audioRef = ref(
         storage,
-        `audio/${tapeName}/${beatName}-${v4()}.mp3`
+        `audio/${tapeName}/${beatName}-${v4()}.mp3`,
       );
       await uploadBytes(audioRef, audioUpload);
+      const beatUrl = await getDownloadURL(audioRef);
+
+      // add this beat into the package's beats array in Firestore
+      await updateDoc(doc(db, "packages", tapeName), {
+        beats: arrayUnion({
+          name: beatName,
+          url: beatUrl,
+          storagePath: audioRef.fullPath,
+        }),
+      });
 
       setMessage(`Beat "${beatName}" uploaded to package "${tapeName}"!`);
       setBeatName("");
       setTapeName("");
       setAudioUpload(null);
 
-      fetchPackages(); // refresh dropdown
+      fetchPackages();
     } catch (error) {
       console.error("Error uploading beat:", error);
       setMessage("Error uploading file. Please try again.");
     }
   };
 
+  const createPackage = async () => {
+  if (!coverUpload || !tapeName.trim() || !individualPrice || !bundlePrice) {
+    setMessage("Please enter a package name, cover image, and both prices.");
+    return;
+  }
+
+  try {
+    const coverRef = ref(storage, `audio/${tapeName}/cover-${v4()}.jpg`);
+    await uploadBytes(coverRef, coverUpload);
+    const coverUrl = await getDownloadURL(coverRef);
+
+    const newPackageName = tapeName; // save before any resets
+
+    await setDoc(doc(collection(db, "packages"), newPackageName), {
+      title: newPackageName,
+      coverUrl,
+      individualPrice: parseFloat(individualPrice),
+      bundlePrice: parseFloat(bundlePrice),
+      beats: [],
+    });
+
+    setMessage(`Package "${newPackageName}" created!`);
+    setCoverUpload(null);
+    setIndividualPrice("");
+    setBundlePrice("");
+
+    await fetchPackages(); // refresh dropdown options first
+    setIsNewPackage(false); // switch out of "new package" mode
+    setTapeName(newPackageName); // auto-select the package you just made
+  } catch (error) {
+    console.error("Error creating package:", error);
+    setMessage("Error creating package. Please try again.");
+  }
+};
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     setAudioUpload(event.target.files ? event.target.files[0] : null);
   };
@@ -88,21 +147,21 @@ export default function UploadBeat() {
     fetchPackages();
   }, []);
 
-useEffect(() => {
-  listAll(audioListRef)
-    .then((response) => {
-      response.items.forEach((item) => {
-        getDownloadURL(item).then((url) => {
-          setAudioList((prev) => [...prev, url]);
+  useEffect(() => {
+    listAll(audioListRef)
+      .then((response) => {
+        response.items.forEach((item) => {
+          getDownloadURL(item).then((url) => {
+            setAudioList((prev) => [...prev, url]);
+          });
         });
+      })
+      .catch((error) => {
+        console.error("Error listing files:", error);
+        setMessage("Could not load files. Please check permissions.");
       });
-    })
-    .catch((error) => {
-      console.error("Error listing files:", error);
-      setMessage("Could not load files. Please check permissions.");
-    });
-}, []); // This empty dependency array makes it so it runs the code then hits the array
-  
+  }, []); // This empty dependency array makes it so it runs the code then hits the array
+
   if (!isAdmin) {
     return <p>Access denied: You do not have permission to upload files.</p>;
   }
@@ -134,12 +193,36 @@ useEffect(() => {
       </select>
 
       {isNewPackage && (
-        <input
-          type="text"
-          placeholder="Enter new package name"
-          value={tapeName}
-          onChange={(e) => setTapeName(e.target.value)}
-        />
+        <>
+          <input
+            type="text"
+            placeholder="Enter new package name"
+            value={tapeName}
+            onChange={(e) => setTapeName(e.target.value)}
+          />
+          <input
+            type="file"
+            accept="image/*"
+            onChange={(e) =>
+              setCoverUpload(e.target.files ? e.target.files[0] : null)
+            }
+          />
+          <input
+            type="number"
+            placeholder="Individual beat price"
+            value={individualPrice}
+            onChange={(e) => setIndividualPrice(e.target.value)}
+          />
+          <input
+            type="number"
+            placeholder="Bundle price (all beats)"
+            value={bundlePrice}
+            onChange={(e) => setBundlePrice(e.target.value)}
+          />
+          <Button onClick={createPackage} mt={2}>
+            Create Package
+          </Button>
+        </>
       )}
 
       <input
