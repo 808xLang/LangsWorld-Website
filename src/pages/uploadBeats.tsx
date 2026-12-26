@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { getAuth, User } from "firebase/auth";
 import { storage, db } from "../components/googleSignin/config";
 import { ref, uploadBytes, listAll, getDownloadURL } from "firebase/storage";
@@ -8,6 +8,7 @@ import {
   arrayUnion,
   updateDoc,
   collection,
+  getDocs,
 } from "firebase/firestore";
 import { v4 } from "uuid";
 
@@ -29,7 +30,7 @@ export default function UploadBeat() {
   const [isNewPackage, setIsNewPackage] = useState(false);
 
   const auth = getAuth();
-  const audioListRef = ref(storage, "audio/");
+  // const audioListRef = ref(storage, "audio/");
 
   useEffect(() => {
     const checkAdmin = async (user: User | null) => {
@@ -47,8 +48,7 @@ export default function UploadBeat() {
   }, [auth]);
 
   const uploadAudio = async () => {
-    const auth = getAuth();
-    const user = auth.currentUser;
+    const user = getAuth().currentUser;
 
     if (!user) {
       setMessage("You must be logged in to upload a beat.");
@@ -65,47 +65,83 @@ export default function UploadBeat() {
       );
       return;
     }
+
     try {
+      // Waveform first, so a decode problem can't leave an orphan file in Storage.
+      // If it fails, the beat still uploads and the player shows flat bars.
+      let peaks: number[] = [];
+      try {
+        peaks = await computePeaks(audioUpload);
+      } catch (e) {
+        console.warn("Could not compute waveform:", e);
+      }
+      const beatId = v4();
       const audioRef = ref(
         storage,
-        `audio/${tapeName}/${beatName}-${v4()}.mp3`,
+        `audio/${tapeName}/${beatName}-${beatId}.mp3`,
       );
       await uploadBytes(audioRef, audioUpload);
       const beatUrl = await getDownloadURL(audioRef);
+      
 
-      // add this beat into the package's beats array in Firestore
       await updateDoc(doc(db, "packages", tapeName), {
-        beats: arrayUnion({
-          name: beatName,
-          url: beatUrl,
-          storagePath: audioRef.fullPath,
-        }),
-      });
+    beats: arrayUnion({
+      id: beatId,
+      name: beatName,
+      url: beatUrl,
+      storagePath: audioRef.fullPath,
+      peaks,
+    }),
+  });
 
       setMessage(`Beat "${beatName}" uploaded to package "${tapeName}"!`);
       setBeatName("");
-      setTapeName("");
       setAudioUpload(null);
-
-      fetchPackages();
+      // tapeName is no longer cleared, so you can upload the next beat
+      // into the same package without re-selecting it
     } catch (error) {
       console.error("Error uploading beat:", error);
       setMessage("Error uploading file. Please try again.");
     }
   };
+  async function computePeaks(file: File, bars = 80): Promise<number[]> {
+    const audioCtx = new AudioContext();
+    const audioBuffer = await audioCtx.decodeAudioData(
+      await file.arrayBuffer(),
+    );
+    const channel = audioBuffer.getChannelData(0);
+    const blockSize = Math.floor(channel.length / bars);
 
+    const peaks: number[] = [];
+    for (let i = 0; i < bars; i++) {
+      let max = 0;
+      for (let j = 0; j < blockSize; j++) {
+        const v = Math.abs(channel[i * blockSize + j]);
+        if (v > max) max = v;
+      }
+      peaks.push(max);
+    }
+    await audioCtx.close();
+
+    const top = Math.max(...peaks) || 1;
+    return peaks.map((p) => Number((p / top).toFixed(2)));
+  }
   const createPackage = async () => {
-  if (!coverUpload || !tapeName.trim() || !individualPrice || !bundlePrice) {
+  const newPackageName = tapeName.trim();
+
+  if (!coverUpload || !newPackageName || !individualPrice || !bundlePrice) {
     setMessage("Please enter a package name, cover image, and both prices.");
+    return;
+  }
+  if (existingPackages.includes(newPackageName)) {
+    setMessage(`A package named "${newPackageName}" already exists.`);
     return;
   }
 
   try {
-    const coverRef = ref(storage, `audio/${tapeName}/cover-${v4()}.jpg`);
+    const coverRef = ref(storage, `audio/${newPackageName}/cover-${v4()}.jpg`);
     await uploadBytes(coverRef, coverUpload);
     const coverUrl = await getDownloadURL(coverRef);
-
-    const newPackageName = tapeName; // save before any resets
 
     await setDoc(doc(collection(db, "packages"), newPackageName), {
       title: newPackageName,
@@ -120,9 +156,9 @@ export default function UploadBeat() {
     setIndividualPrice("");
     setBundlePrice("");
 
-    await fetchPackages(); // refresh dropdown options first
-    setIsNewPackage(false); // switch out of "new package" mode
-    setTapeName(newPackageName); // auto-select the package you just made
+    await fetchPackages();
+    setIsNewPackage(false);
+    setTapeName(newPackageName);
   } catch (error) {
     console.error("Error creating package:", error);
     setMessage("Error creating package. Please try again.");
@@ -132,35 +168,33 @@ export default function UploadBeat() {
     setAudioUpload(event.target.files ? event.target.files[0] : null);
   };
 
-  const fetchPackages = async () => {
-    try {
-      const rootRef = ref(storage, "audio/");
-      const response = await listAll(rootRef);
-      const folderNames = response.prefixes.map((folder) => folder.name);
-      setExistingPackages(folderNames);
-    } catch (error) {
-      console.error("Error fetching packages:", error);
-    }
-  };
+  const fetchPackages = useCallback(async () => {
+  try {
+    const snapshot = await getDocs(collection(db, "packages"));
+    setExistingPackages(snapshot.docs.map((d) => d.id));
+  } catch (error) {
+    console.error("Error fetching packages:", error);
+  }
+}, []);
 
-  useEffect(() => {
-    fetchPackages();
-  }, []);
+useEffect(() => {
+  fetchPackages();
+}, [fetchPackages]);
 
-  useEffect(() => {
-    listAll(audioListRef)
-      .then((response) => {
-        response.items.forEach((item) => {
-          getDownloadURL(item).then((url) => {
-            setAudioList((prev) => [...prev, url]);
-          });
-        });
-      })
-      .catch((error) => {
-        console.error("Error listing files:", error);
-        setMessage("Could not load files. Please check permissions.");
-      });
-  }, []); // This empty dependency array makes it so it runs the code then hits the array
+  // useEffect(() => {
+  //   listAll(audioListRef)
+  //     .then((response) => {
+  //       response.items.forEach((item) => {
+  //         getDownloadURL(item).then((url) => {
+  //           setAudioList((prev) => [...prev, url]);
+  //         });
+  //       });
+  //     })
+  //     .catch((error) => {
+  //       console.error("Error listing files:", error);
+  //       setMessage("Could not load files. Please check permissions.");
+  //     });
+  // }, []); // This empty dependency array makes it so it runs the code then hits the array
 
   if (!isAdmin) {
     return <p>Access denied: You do not have permission to upload files.</p>;

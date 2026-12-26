@@ -3,8 +3,8 @@ import React, { useState } from "react";
 import { add, format } from "date-fns";
 import { FC } from "react";
 import Calendar from "react-calendar";
-import "react-calendar/dist/Calendar.css";
-import '../Tapes/styles/Calendar.css';
+// import "react-calendar/dist/Calendar.css";
+// import '../Tapes/styles/Calendar.css';
 import { INTERVAL, STORE_CLOSING_TIME, STORE_OPENING_TIME } from "../components/constants/config";
 import { Center } from "@chakra-ui/react";
 
