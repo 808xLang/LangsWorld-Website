@@ -8,8 +8,6 @@
     "start": "next start",
     "lint": "next lint"
   },
-  
-  
   "dependencies": {
     "@chakra-ui/icons": "^2.1.1",
     "@chakra-ui/react": "^2.8.2",
@@ -51,6 +49,6 @@
     "typescript": "^5"
   },
   "resolutions": {
-    "jwks-rsa/jose": "5.10.0"
+    "**/jose": "5.10.0"
   }
 }
