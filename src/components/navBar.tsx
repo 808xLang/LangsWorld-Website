@@ -1,11 +1,9 @@
-"use client";
+
+import { useEffect, useState, ReactNode } from "react";
 import Link from "next/link";
-import NextLink from "next/link";
-import { createContext, useEffect, useState, ReactNode } from "react";
 import { useRouter } from "next/router";
-import { auth } from "../components/googleSignin/config"; // Ensure you have the correct path
-import { FaInstagram, FaSoundcloud } from "react-icons/fa";
-import { ColorModeScript, useColorMode } from "@chakra-ui/react";
+import { auth } from "../components/googleSignin/config";
+import { User } from "firebase/auth";
 
 import {
   Box,
@@ -14,336 +12,370 @@ import {
   IconButton,
   Button,
   Stack,
-  Collapse,
-  Icon,
-  Popover,
   Image,
-  PopoverTrigger,
-  PopoverContent,
-  useColorModeValue,
-  useBreakpointValue,
   useDisclosure,
-  Menu,
-  MenuButton,
-  MenuList,
-  MenuItem,
-  MenuItemOption,
-  MenuGroup,
-  MenuOptionGroup,
-  MenuDivider,
+  useColorModeValue,
   Drawer,
   DrawerBody,
-  DrawerFooter,
   DrawerHeader,
   DrawerOverlay,
   DrawerContent,
   DrawerCloseButton,
 } from "@chakra-ui/react";
-import { Link as ChakraLink } from "@chakra-ui/react";
+
 import {
   HamburgerIcon,
   CloseIcon,
-  ChevronDownIcon,
-  ChevronRightIcon,
 } from "@chakra-ui/icons";
-import { signOut, User } from "firebase/auth";
-
-export default function WithSubnavigation() {
-  const mobileNav = useDisclosure(); // Controls the mobile navigation
-  const profileDrawer = useDisclosure(); // Controls the user profile drawer
-  const { isOpen, onToggle, onClose } = useDisclosure();
-  // const { drawerOpen, draweronOpen, draweronClose } = useDisclosure();
-  const [user, setUser] = useState<User | null>(null); // State to track user login status
-  const { colorMode, toggleColorMode } = useColorMode();
-  useEffect(() => {
-    const unsubscribe = auth.onAuthStateChanged((currentUser) => {
-      setUser(currentUser); // Update user state on login or logout
-    });
-    return () => unsubscribe(); // Clean up the listener
-  }, []);
-
-  const router = useRouter();
-
-  const bgColor = useColorModeValue(
-    "linear-gradient(90deg, rgba(15, 23, 42, 1), #050505ff 100%)",
-    "gray.800"
-  );
-
-  const bgShadow = useColorModeValue("gray.200", "gray.900");
-
-  return (
-    <Box>
-      <Flex
-        as="nav"
-        position="fixed" // 👈 Sticks it to the top
-        top="0" // 👈 Aligns it with the top of the screen
-        left="0"
-        right="0"
-        zIndex={1000} // 👈 Ensures it floats above everything else
-        bg={bgColor} // Keep your gradient or background here
-        boxShadow="md"
-        py={{ base: 2 }}
-        px={{ base: 4 }}
-        align="center"
-        justify="space-between"
-        minH="80px" // 👈 Ensures space for the menu below
-        w="100%"
-      >
-        <Flex
-          flex={{ base: 1, md: "auto" }}
-          ml={{ base: -2 }}
-          display={{ base: "flex", md: "none" }}
-        >
-          <IconButton
-            onClick={mobileNav.onToggle} // Opens only the mobile nav
-            icon={
-              mobileNav.isOpen ? (
-                <CloseIcon w={3} h={3} />
-              ) : (
-                <HamburgerIcon w={5} h={5} />
-              )
-            }
-            variant="ghost"
-            aria-label="Toggle Navigation"
-            display={{ base: "flex", md: "none" }}
-          />
-        </Flex>
-        <Flex
-          flex={{ base: 1 }}
-          justify={{ base: "center", md: "start" }}
-          align={"center"} // Ensure everything aligns vertically
-        >
-          <Link href="/" passHref>
-            <Image
-              boxSize="100px"
-              borderRadius="full"
-              objectFit="cover"
-              src="Logo.png"
-              alt="LW"
-              cursor="pointer"
-              border="2px solid white"
-              shadow="lg"
-              _hover={{
-                transform: "scale(1.05)",
-                transition: "0.3s ease-in-out",
-              }} // Smooth hover effect
-            />
-          </Link>
-          <Flex display={{ base: "none", md: "flex" }} ml={10}>
-            <DesktopNav />
-          </Flex>
-        </Flex>
-
-        {/* Conditional rendering for authentication buttons */}
-        <Stack
-          flex={{ base: 1, md: 0 }}
-          justify={"flex-end"}
-          direction={"row"}
-          spacing={6}
-        >
-          {user ? (
-            // Show logged-in user's name and sign-out button when logged in
-            <>
-              {/* REMEMBER TO CHANGE THIS TO A LINK TO THE USERS PROFILE DONT KNOW WHAT TO PUT
-            INSIDE OF THE PROFILE PAGE YET */}
-
-              <Image
-                src={user.photoURL || ""}
-                boxSize="50"
-                borderRadius="full"
-                // objectFit="cover"
-                alt={user.displayName || "User Avatar"}
-                mr={100}
-                // ml="auto"
-                cursor="pointer"
-                onClick={profileDrawer.onToggle}
-                _hover={{
-                  transform: "scale(1.2)",
-                  transition: "0.2s ease-in-out",
-                }}
-              />
-              <Drawer
-                isOpen={profileDrawer.isOpen}
-                placement="right"
-                onClose={profileDrawer.onClose}
-              >
-                <DrawerOverlay />
-                <DrawerContent>
-                  <DrawerHeader>
-                    <Image
-                      src={user.photoURL || ""}
-                      alt={user.displayName || "User Avatar"}
-                      w="100%"
-                      maxW="200px"
-                      mx="auto"
-                      display="block"
-                    />
-                  </DrawerHeader>
-                  <DrawerFooter>
-                    <Button
-                      variant="outline"
-                      fontSize="md"
-                      onClick={async () => {
-                        await auth.signOut();
-                        router.push("/");
-                      }}
-                    >
-                      Sign Out
-                    </Button>
-                  </DrawerFooter>
-                </DrawerContent>
-              </Drawer>
-            </>
-          ) : (
-            // Show "Sign In" and "Create an Account" buttons when not logged in
-            <Link href="/signin" passHref>
-              <Button
-                fontSize={"sm"}
-                fontWeight={600}
-                color={"white"}
-                bg={"purple.600"}
-                _hover={{ bg: "pink.300" }}
-              >
-                Sign in with Google
-              </Button>
-            </Link>
-          )}
-        </Stack>
-      </Flex>
-
-      <Collapse
-        in={mobileNav.isOpen}
-        animateOpacity
-        style={{
-          position: "absolute",
-          top: "350px",
-          width: "100%",
-          zIndex: 999,
-        }}
-      >
-        <MobileNav onClose={mobileNav.onClose} />
-      </Collapse>
-
-      <Box h="110px" />
-    </Box>
-  );
-}
-
-const DesktopNav = () => {
-  const linkColor = useColorModeValue("gray.600", "gray.200");
-  const linkHoverColor = useColorModeValue("gray.800", "white");
-  const popoverContentBgColor = useColorModeValue("white", "gray.800");
-  const bgShadow = useColorModeValue("gray.200", "gray.900");
-
-  return (
-    <Menu>
-      <Stack
-        direction="row"
-        spacing={6}
-        align="center"
-        px={6}
-        py={3}
-        bg="rgba(255, 255, 255, 0.1)" // Transparent effect
-        backdropFilter="blur(10px)" // Glassmorphism effect
-        borderRadius="xl"
-        boxShadow="lg"
-      >
-        {NAV_ITEMS.map((navItem, index) => (
-          <Box key={`nav-item-${index}`}>
-            {/* <Popover 
-            // trigger="hover" placement="bottom-start"
-            > */}
-            {/* <PopoverTrigger> */}
-            <Button
-              colorScheme="pink"
-              variant="ghost"
-              fontSize="lg"
-              fontWeight="bold"
-              as="a"
-              href={navItem.href}
-              color="purple.300"
-              _hover={{
-                textDecoration: "none",
-                color: "purple.400",
-                bg: "whiteAlpha.100", // subtle background on hover
-                transform: "scale(1.05)",
-                boxShadow: "md",
-                transition: "all 0.2s ease-in-out",
-              }}
-              _active={{
-                transform: "scale(0.97)",
-                boxShadow: "sm",
-              }}
-              _focus={{
-                boxShadow: "outline",
-              }}
-            >
-              {navItem.label}
-            </Button>
-          </Box>
-        ))}
-      </Stack>
-    </Menu>
-  );
-};
-
-const DesktopSubNav = ({ label, href, subLabel }: NavItem) => {
-  return (
-    <Menu>
-      <MenuButton as={Button} colorScheme="pink">
-        {label}
-      </MenuButton>
-      <MenuList>
-        <Text fontSize={"sm"}>{subLabel}</Text>
-      </MenuList>
-    </Menu>
-  );
-};
-
-interface MobileNavProps {
-  onClose: () => void;
-}
-//BRAAA WHAT AM I DOING
-const MobileNav: React.FC<MobileNavProps> = ({ onClose }) => {
-  return (
-    <Stack
-      bg={useColorModeValue("white", "gray.800")}
-      p={4}
-      spacing={4}
-      shadow="lg"
-      borderBottom="1px solid"
-      borderColor={useColorModeValue("gray.200", "gray.700")}
-    >
-      {NAV_ITEMS.map((navItem) => (
-        <NextLink key={navItem.label?.toString()} href={navItem.href ?? "#"} passHref
-        onClick={onClose}
-        >
-          {navItem.label}
-        </NextLink>
-      ))}
-    </Stack>
-  );
-};
 
 interface NavItem {
-  label: string | ReactNode; //This will alow a string to be a node
-  subLabel?: string;
-  children?: Array<NavItem>;
+  label: string | ReactNode;
   href?: string;
-  key?: number;
 }
 
-const NAV_ITEMS: Array<NavItem> = [
+const NAV_ITEMS: NavItem[] = [
   {
     label: "Beats",
     href: "/beats",
   },
   {
+    label: "Radio",
+    href: "/tapes",
+  },
+  {
     label: "Videos",
     href: "/videos",
   },
-  {
-    label: "About",
-    href: "/about",
-  },
 ];
+
+export default function WithSubnavigation() {
+  // Independent drawer controls
+  const mobileNav = useDisclosure();
+  const profileDrawer = useDisclosure();
+
+  const [user, setUser] = useState<User | null>(null);
+  const router = useRouter();
+
+  const bgColor = useColorModeValue(
+    "linear-gradient(90deg, rgba(15, 23, 42, 1), #050505 100%)",
+    "gray.800"
+  );
+
+  useEffect(() => {
+    const unsubscribe = auth.onAuthStateChanged((currentUser) => {
+      setUser(currentUser);
+    });
+
+    return () => unsubscribe();
+  }, []);
+
+  const handleSignOut = async () => {
+    try {
+      await auth.signOut();
+      profileDrawer.onClose();
+      router.push("/");
+    } catch (error) {
+      console.error("Error signing out:", error);
+    }
+  };
+
+  return (
+    <Box>
+      {/* MAIN NAVBAR */}
+      <Flex
+        as="nav"
+        position="fixed"
+        top="0"
+        left="0"
+        right="0"
+        zIndex={1000}
+        bg={bgColor}
+        boxShadow="md"
+        py={2}
+        px={{ base: 3, md: 6 }}
+        align="center"
+        justify="space-between"
+        minH="80px"
+        w="100%"
+      >
+        {/* MOBILE HAMBURGER */}
+        <Flex display={{ base: "flex", md: "none" }}>
+          <IconButton
+            onClick={mobileNav.onToggle}
+            icon={
+              mobileNav.isOpen ? (
+                <CloseIcon w={4} h={4} />
+              ) : (
+                <HamburgerIcon w={5} h={5} />
+              )
+            }
+            variant="ghost"
+            color="white"
+            aria-label="Toggle Navigation"
+            _hover={{
+              bg: "whiteAlpha.200",
+              color: "pink.300",
+            }}
+          />
+        </Flex>
+
+        {/* LOGO AND DESKTOP NAVIGATION */}
+        <Flex
+          flex="1"
+          justify={{ base: "center", md: "flex-start" }}
+          align="center"
+          gap={{ base: 2, md: 8 }}
+        >
+          <Link href="/" passHref>
+            <Image
+              boxSize={{ base: "90px", md: "120px" }}
+              borderRadius="full"
+              objectFit="cover"
+              src="/Logo.png"
+              alt="LangsWorld"
+              cursor="pointer"
+              border="2px solid white"
+              shadow="lg"
+              transition="0.3s ease"
+              _hover={{
+                transform: "scale(1.05)",
+              }}
+            />
+          </Link>
+
+          <Flex display={{ base: "none", md: "flex" }}>
+            <DesktopNav />
+          </Flex>
+        </Flex>
+
+        {/* USER PROFILE OR SIGN IN */}
+        <Flex align="center" justify="flex-end">
+          {user ? (
+            <Image
+              src={user.photoURL || ""}
+              boxSize={{ base: "40px", md: "50px" }}
+              borderRadius="full"
+              objectFit="cover"
+              alt={user.displayName || "User Avatar"}
+              cursor="pointer"
+              border="2px solid"
+              borderColor="purple.400"
+              onClick={profileDrawer.onToggle}
+              transition="0.2s"
+              _hover={{
+                transform: "scale(1.08)",
+                borderColor: "pink.400",
+              }}
+            />
+          ) : (
+            <Button
+              as={Link}
+              href="/signin"
+              fontSize={{ base: "xs", md: "sm" }}
+              fontWeight={600}
+              color="white"
+              bg="purple.600"
+              size="sm"
+              _hover={{
+                bg: "pink.400",
+              }}
+            >
+              Sign In
+            </Button>
+          )}
+        </Flex>
+      </Flex>
+
+      {/* LEFT-SIDE MOBILE NAVIGATION DRAWER */}
+      <Drawer
+        isOpen={mobileNav.isOpen}
+        placement="left"
+        onClose={mobileNav.onClose}
+        size="xs"
+      >
+        <DrawerOverlay />
+
+        <DrawerContent
+          bgGradient="linear(to-br, #0f172a, #050505)"
+          color="white"
+          borderRight="1px solid"
+          borderColor="whiteAlpha.200"
+        >
+          <DrawerCloseButton color="white" size="lg" mt={2} />
+
+          <DrawerHeader
+            borderBottom="1px solid"
+            borderColor="whiteAlpha.200"
+            py={6}
+          >
+            <Text
+              fontSize="2xl"
+              fontWeight="bold"
+              bgGradient="linear(to-r, purple.400, pink.400)"
+              bgClip="text"
+            >
+              LangsWorld
+            </Text>
+
+            <Text fontSize="xs" color="gray.400" mt={1}>
+              Explore the world of 808Lang
+            </Text>
+          </DrawerHeader>
+
+          <DrawerBody pt={6}>
+            <Stack spacing={3}>
+              {NAV_ITEMS.map((navItem) => (
+                <Button
+                  key={navItem.href}
+                  as={Link}
+                  href={navItem.href ?? "/"}
+                  onClick={mobileNav.onClose}
+                  variant="ghost"
+                  color="white"
+                  justifyContent="flex-start"
+                  fontSize="lg"
+                  fontWeight="semibold"
+                  minH="54px"
+                  px={4}
+                  borderRadius="lg"
+                  _hover={{
+                    bg: "whiteAlpha.100",
+                    color: "pink.300",
+                    transform: "translateX(5px)",
+                  }}
+                >
+                  {navItem.label}
+                </Button>
+              ))}
+            </Stack>
+          </DrawerBody>
+        </DrawerContent>
+      </Drawer>
+
+      {/* RIGHT-SIDE PROFILE DRAWER */}
+      {user && (
+        <Drawer
+          isOpen={profileDrawer.isOpen}
+          placement="right"
+          onClose={profileDrawer.onClose}
+          size="xs"
+        >
+          <DrawerOverlay />
+
+          <DrawerContent
+            bgGradient="linear(to-br, #0f172a, #050505)"
+            color="white"
+            borderLeft="1px solid"
+            borderColor="whiteAlpha.200"
+          >
+            <DrawerCloseButton color="white" />
+
+            <DrawerHeader
+              borderBottom="1px solid"
+              borderColor="whiteAlpha.200"
+              textAlign="center"
+              py={8}
+            >
+              <Image
+                src={user.photoURL || ""}
+                alt={user.displayName || "User Avatar"}
+                boxSize="90px"
+                borderRadius="full"
+                objectFit="cover"
+                mx="auto"
+                mb={3}
+                border="2px solid"
+                borderColor="purple.400"
+              />
+
+              <Text fontSize="lg" fontWeight="bold">
+                {user.displayName || "Welcome"}
+              </Text>
+
+              <Text fontSize="sm" color="gray.400" fontWeight="normal">
+                {user.email}
+              </Text>
+            </DrawerHeader>
+
+            <DrawerBody pt={6}>
+              <Stack spacing={4}>
+                <Button
+                  as={Link}
+                  href="/purchases"
+                  onClick={profileDrawer.onClose}
+                  variant="ghost"
+                  color="white"
+                  justifyContent="flex-start"
+                  minH="55px"
+                  fontSize="md"
+                  _hover={{
+                    bg: "whiteAlpha.100",
+                    color: "pink.300",
+                  }}
+                >
+                  My Profile / Manage Purchases
+                </Button>
+
+                <Button
+                  variant="ghost"
+                  color="red.300"
+                  justifyContent="flex-start"
+                  minH="55px"
+                  fontSize="md"
+                  onClick={handleSignOut}
+                  _hover={{
+                    bg: "red.900",
+                    color: "white",
+                  }}
+                >
+                  Sign Out
+                </Button>
+              </Stack>
+            </DrawerBody>
+          </DrawerContent>
+        </Drawer>
+      )}
+
+      {/* SPACING BELOW FIXED NAVBAR */}
+      <Box h="100px" />
+    </Box>
+  );
+}
+
+// DESKTOP NAVIGATION
+const DesktopNav = () => {
+  return (
+    <Stack
+      direction="row"
+      spacing={6}
+      align="center"
+      px={6}
+      py={3}
+      bg="rgba(255, 255, 255, 0.1)"
+      backdropFilter="blur(10px)"
+      borderRadius="xl"
+      boxShadow="lg"
+    >
+      {NAV_ITEMS.map((navItem) => (
+        <Button
+          key={navItem.href}
+          as={Link}
+          href={navItem.href ?? "/"}
+          variant="ghost"
+          fontSize="lg"
+          fontWeight="bold"
+          color="purple.300"
+          _hover={{
+            textDecoration: "none",
+            color: "pink.300",
+            bg: "whiteAlpha.100",
+            transform: "scale(1.05)",
+            transition: "all 0.2s ease-in-out",
+          }}
+        >
+          {navItem.label}
+        </Button>
+      ))}
+    </Stack>
+  );
+};

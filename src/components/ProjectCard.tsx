@@ -3,13 +3,13 @@ import { Box, Text } from "@chakra-ui/react";
 type ProjectCardProps = {
   title: string;
   image: string;
-  description: string;
+  route: string;
 };
 
 export default function ProjectCard({
   title,
   image,
-  description,
+  route,
 }: ProjectCardProps) {
     return(
 <Box>

@@ -44,6 +44,15 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [duration, setDuration] = useState(0);
   const [volume, setVolumeState] = useState(1);
 
+  const setVolume = useCallback((next: number) => {
+    const clamped = Math.min(Math.max(next, 0), 1);
+    setVolumeState(clamped);
+    try {
+      window.localStorage.setItem("volume", String(clamped));
+    } catch {
+      // ignore
+    }
+  }, []);
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("volume");
@@ -54,21 +63,11 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     } catch {
       // storage can be blocked; the default volume is fine
     }
-  }, []);
+  }, [setVolume]);
 
   useEffect(() => {
     if (audioRef.current) audioRef.current.volume = volume * volume;
   }, [volume]);
-
-  const setVolume = useCallback((next: number) => {
-    const clamped = Math.min(Math.max(next, 0), 1);
-    setVolumeState(clamped);
-    try {
-      window.localStorage.setItem("volume", String(clamped));
-    } catch {
-      // ignore
-    }
-  }, []);
 
   const play = useCallback(
     (next: Track) => {

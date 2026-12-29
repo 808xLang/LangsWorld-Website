@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import axios from "axios";
+import Link from "next/link";
+import React from "react";
 import {
   Box,
   Container,
@@ -13,75 +13,92 @@ import {
 import { projects } from "../data/projects";
 
 export default function AboutPage() {
-  const [count, setCount] = useState(0);
-  const [message, setMessage] = useState<string>("");
-  const [userData, setUserData] = useState<string>("");
-
-  
-
-
-
   return (
-    <Box bgGradient="linear(to-br, rgba(15, 23, 42, 1), #050505ff, rgba(15, 23, 42, 1))">
-      <Stack spacing={4} as={Container} maxW={"3xl"} textAlign={"center"}>
-        <Text
-          fontSize="5xl"
-          fontWeight="bold"
-          bgGradient="linear(to-r, purple.400, pink.400)"
-          bgClip="text"
+    <Box
+      minH="100vh"
+      bgGradient="linear(to-br, rgba(15, 23, 42, 1), #050505, rgba(15, 23, 42, 1))"
+      py={{ base: 12, md: 20 }}
+      px={{ base: 4, md: 8 }}
+    >
+      <Container maxW="7xl">
+        <Stack
+          spacing={{ base: 8, md: 12 }}
+          align="center"
           textAlign="center"
-          transition="transform 0.3s"
-          _hover={{ transform: "scale(1.05)" }}
         >
-          Hi! my name is Langston!
-        </Text>
-        <Text
-          bgGradient="linear(to-r, purple.600, pink.600)"
-          bgClip="text"
-          fontSize="3xl"
-          fontWeight="bold"
-        >
-          Software Engineer, Producer, and Creative
-        </Text>
-        <Text color="grey" fontSize="xl">
-  I&apos;m a software engineer specializing in building and designing digital
-  experiences I&apos;m focused on builing accessible human-centered products.
-</Text>
-        <SimpleGrid columns={{ base: 1, md: 3 }} spacing={8} mt={10}>
-          {projects.map((project) => (
-            <Box
-              key={project.title}
-              bg="gray.800"
-              borderRadius="lg"
-              overflow="hidden"
-              boxShadow="lg"
-              transition="0.3s"
-              _hover={{
-                transform: "translateY(-5px)",
-                boxShadow: "2xl",
-              }}
+          {/* Welcome Section */}
+          <Box w="100%" pt={{ base: 4, md: 8 }} display={{ base: "block", md: "none" }}>
+            <Text
+              fontSize={{ base: "3xl", sm: "4xl", md: "5xl" }}
+              fontWeight="bold"
+              bgGradient="linear(to-r, purple.400, pink.400)"
+              bgClip="text"
+              lineHeight="1.2"
+              transition="transform 0.3s"
+              _hover={{ transform: "scale(1.03)" }}
             >
-              <Image
-                src={project.image}
-                alt={project.title}
-                h="200px"
-                w="100%"
-                objectFit="cover"
-              />
+              Welcome to LangsWorld
+            </Text>
+          </Box>
 
-              <Stack p={5}>
-                <Heading size="md" color="white">
-                  {project.title}
-                </Heading>
+          {/* Projects Section */}
+          <SimpleGrid
+            columns={{ base: 1, sm: 2, lg: 3 }}
+            spacing={{ base: 6, md: 8 }}
+            w="100%"
+            mt={{ base: 4, md: 8 }}
+            alignItems="stretch"
+          >
+            {projects.map((project) => (
+              <Box
+                key={project.title}
+                bg="gray.800"
+                borderRadius="xl"
+                overflow="hidden"
+                boxShadow="lg"
+                display="flex"
+                flexDirection="column"
+                transition="all 0.3s ease"
+                _hover={{
+                  transform: "translateY(-6px)",
+                  boxShadow: "2xl",
+                }}
+              >
+                <Image
+                  src={project.image}
+                  alt={project.title}
+                  h={{ base: "200px", md: "220px" }}
+                  w="100%"
+                  objectFit="cover"
+                />
 
-                <Text color="gray.300">{project.description}</Text>
+                <Stack
+                  p={{ base: 5, md: 6 }}
+                  spacing={4}
+                  flex="1"
+                  align="center"
+                >
+                  <Heading size="md" color="white">
+                    {project.title}
+                  </Heading>
 
-                <Button colorScheme="purple">View Project</Button>
-              </Stack>
-            </Box>
-          ))}
-        </SimpleGrid>
-      </Stack>
+                  
+
+                  <Link href={project.route || "#"} passHref>
+                    <Button
+                      colorScheme="purple"
+                      mt="auto"
+                      w="100%"
+                    >
+                      Explore
+                    </Button>
+                  </Link>
+                </Stack>
+              </Box>
+            ))}
+          </SimpleGrid>
+        </Stack>
+      </Container>
     </Box>
   );
 }

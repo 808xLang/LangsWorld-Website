@@ -1,23 +1,17 @@
 export const projects = [
   {
-    title: "Music Portfolio",
+    title: "Beats",
+    image: "/images/Beats Image.png",
+    route: "/beats"
+  },
+  {
+    title: "LangsWorld Radio",
     image: "/images/LWscreenshot.png",
-    description: "A website showcasing my music and development work.",
-    github: "#",
-    demo: "#",
+    route: "/tapes"
   },
   {
-    title: "Weather App",
-    image: "/images/weather.png",
-    description: "Weather app built with React and an API.",
-    github: "#",
-    demo: "#",
-  },
-  {
-    title: "Task Manager",
-    image: "/images/tasks.png",
-    description: "Full-stack task management application.",
-    github: "#",
-    demo: "#",
+    title: "Videos",
+    image: "/images/Under Construction.png",
+    route: "/videos"
   },
 ];
