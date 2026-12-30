@@ -2,3 +2,27 @@
 .slick-next:before {
   display: none;
 }
+
+html,
+body,
+#__next {
+  width: 100%;
+  min-height: 100%;
+  margin: 0;
+  background: #050505;
+}
+
+html {
+  min-height: 100%;
+}
+
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #050505;
+}
+
+#__next {
+  min-height: 100vh;
+  min-height: 100dvh;
+}

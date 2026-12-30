@@ -14,12 +14,16 @@ import { projects } from "../data/projects";
 
 export default function AboutPage() {
   return (
-    <Box
-      minH="100vh"
-      bgGradient="linear(to-br, rgba(15, 23, 42, 1), #050505, rgba(15, 23, 42, 1))"
-      py={{ base: 12, md: 20 }}
-      px={{ base: 4, md: 8 }}
-    >
+    
+<Box
+  minH="100vh"
+  w="100%"
+  bg="#050505"
+  bgGradient="linear(to-br, rgba(15, 23, 42, 1), #050505, rgba(15, 23, 42, 1))"
+  py={{ base: 12, md: 20 }}
+  px={{ base: 4, md: 8 }}
+>
+
       <Container maxW="7xl">
         <Stack
           spacing={{ base: 8, md: 12 }}

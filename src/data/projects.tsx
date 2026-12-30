@@ -12,6 +12,6 @@ export const projects = [
   {
     title: "Videos",
     image: "/images/Under Construction.png",
-    route: "/videos"
+    route: "/videos2"
   },
 ];

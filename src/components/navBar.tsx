@@ -44,7 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   {
     label: "Videos",
-    href: "/videos",
+    href: "/videos2",
   },
 ];
 

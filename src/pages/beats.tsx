@@ -43,6 +43,7 @@ export default function ViewBeats() {
   const router = useRouter();
   const { play, track, isPlaying } = usePlayer();
   const [loadingKey, setLoadingKey] = useState<string | null>(null);
+const [expandedPackage, setExpandedPackage] = useState<string | null>(null);
 
   useEffect(() => {
     const unsubscribe = auth.onAuthStateChanged((currentUser) => {
@@ -116,6 +117,21 @@ export default function ViewBeats() {
     setLoadingKey(null);
   };
 
+const playAll = (pkg: PackageType) => {
+  if (!pkg.beats.length) return;
+
+  const firstBeat = pkg.beats[0];
+  const trackId = `${pkg.id}-0`;
+
+  play({
+    id: trackId,
+    title: firstBeat.name,
+    url: firstBeat.url,
+    cover: pkg.coverUrl,
+    peaks: firstBeat.peaks,
+  });
+};
+
   if (user === null) {
     return (
       <Flex
@@ -165,158 +181,143 @@ export default function ViewBeats() {
       overflow="hidden"
       boxShadow="lg"
     >
-      {/* PACKAGE HEADER */}
-      <Flex
-        direction="row"
-        align="center"
-        gap={{ base: 3, md: 5 }}
-        p={{ base: 3, md: 5 }}
-        bg="whiteAlpha.100"
-      >
-        <Image
-          src={pkg.coverUrl}
-          alt={`${pkg.title} cover`}
-          boxSize={{ base: "65px", md: "100px" }}
-          objectFit="cover"
+      
+
+{/* PACKAGE HEADER */}
+<Flex
+  direction="row"
+  align="center"
+  gap={3}
+  p={{ base: 3, md: 5 }}
+  bg="whiteAlpha.100"
+>
+  <Image
+    src={pkg.coverUrl}
+    alt={`${pkg.title} cover`}
+    boxSize={{ base: "65px", md: "100px" }}
+    objectFit="cover"
+    borderRadius="lg"
+    flexShrink={0}
+  />
+
+  <Box flex="1" minW={0}>
+    <Text
+      fontSize={{ base: "md", md: "2xl" }}
+      fontWeight="bold"
+      noOfLines={2}
+    >
+      {pkg.title}
+    </Text>
+
+    <Text color="gray.400" fontSize="xs">
+      {pkg.beats.length} beats available
+    </Text>
+  </Box>
+
+  <VStack spacing={2}>
+    <Button
+      size="sm"
+      colorScheme="pink"
+      variant="outline"
+      leftIcon={<FaPlay />}
+      onClick={() => playAll(pkg)}
+    >
+      Play All
+    </Button>
+
+    <Button
+      size="sm"
+      bgGradient="linear(to-r, purple.500, pink.500)"
+      color="white"
+      onClick={() => handlePurchase(pkg.id)}
+      isLoading={loadingKey === `${pkg.id}-bundle`}
+      isDisabled={loadingKey !== null}
+    >
+      Buy All
+    </Button>
+  </VStack>
+</Flex>
+
+{/* EXPAND / COLLAPSE */}
+<Button
+  w="100%"
+  variant="ghost"
+  color="purple.300"
+  borderRadius="none"
+  onClick={() =>
+    setExpandedPackage(
+      expandedPackage === pkg.id ? null : pkg.id
+    )
+  }
+>
+  {expandedPackage === pkg.id ? "Hide Beats ▲" : "View Beats ▼"}
+</Button>
+
+{/* INDIVIDUAL BEATS */}
+{expandedPackage === pkg.id && (
+  <Grid
+    templateColumns={{
+      base: "1fr",
+      lg: "repeat(2, minmax(0, 1fr))",
+    }}
+    gap={3}
+    p={3}
+  >
+    {pkg.beats.map((beat, index) => {
+      const trackId = `${pkg.id}-${index}`;
+      const isCurrent = track?.id === trackId;
+      const isThisPlaying = isCurrent && isPlaying;
+
+      return (
+        <Box
+          key={beat.id || index}
+          bg="whiteAlpha.100"
           borderRadius="lg"
-          flexShrink={0}
-        />
-
-        <Box flex="1" minW={0}>
-          <Text
-            fontSize={{ base: "md", md: "2xl" }}
-            fontWeight="bold"
-            noOfLines={2}
-          >
-            {pkg.title}
-          </Text>
-
-          <Text color="gray.400" fontSize="xs">
-            {pkg.beats.length} beats available
-          </Text>
-        </Box>
-
-        <Button
-          size={{ base: "sm", md: "lg" }}
-          px={{ base: 3, md: 6 }}
-          whiteSpace="normal"
-          h="auto"
-          minH="42px"
-          bgGradient="linear(to-r, purple.500, pink.500)"
-          color="white"
-          borderRadius="lg"
-          onClick={() => handlePurchase(pkg.id)}
-          isLoading={loadingKey === `${pkg.id}-bundle`}
-          loadingText="Loading..."
-          isDisabled={loadingKey !== null}
-          _hover={{
-            bgGradient: "linear(to-r, pink.400, purple.400)",
-          }}
+          p={3}
         >
-          Buy All ${pkg.bundlePrice.toFixed(2)}
-        </Button>
-      </Flex>
+          <Text fontWeight="semibold" mb={3}>
+            {beat.name}
+          </Text>
 
-      {/* BEAT LIST */}
-      <VStack spacing={0} align="stretch" divider={
-        <Box borderBottom="1px solid" borderColor="whiteAlpha.200" />
-      }>
-        {pkg.beats.map((beat, index) => {
-          const trackId = `${pkg.id}-${index}`;
-          const isCurrent = track?.id === trackId;
-
-          return (
-            <Flex
-              key={beat.id || index}
-              direction={{ base: "column", sm: "row" }}
-              align={{ base: "stretch", sm: "center" }}
-              gap={3}
-              px={{ base: 3, md: 5 }}
-              py={{ base: 4, md: 5 }}
-              transition="background 0.2s"
-              _hover={{ bg: "whiteAlpha.100" }}
+          <Flex gap={2}>
+            <Button
+              flex="1"
+              minH="44px"
+              size="sm"
+              variant="outline"
+              colorScheme="pink"
+              leftIcon={isThisPlaying ? <FaPause /> : <FaPlay />}
+              onClick={() =>
+                play({
+                  id: trackId,
+                  title: beat.name,
+                  url: beat.url,
+                  cover: pkg.coverUrl,
+                  peaks: beat.peaks,
+                })
+              }
             >
-              {/* BEAT INFORMATION */}
-              <Flex
-                flex="1"
-                align="center"
-                gap={3}
-                minW={0}
-              >
-                <Box
-                  bg="whiteAlpha.100"
-                  borderRadius="lg"
-                  p={3}
-                  color="purple.300"
-                >
-                  <Icon as={FiShoppingCart} boxSize={5} />
-                </Box>
+              {isThisPlaying ? "Pause" : "Play"}
+            </Button>
 
-                <Box flex="1" minW={0}>
-                  <Text
-                    fontSize={{ base: "md", md: "lg" }}
-                    fontWeight="semibold"
-                    noOfLines={2}
-                  >
-                    {beat.name}
-                  </Text>
+            <Button
+              flex="1"
+              minH="44px"
+              size="sm"
+              colorScheme="purple"
+              onClick={() => handlePurchase(pkg.id, beat.id)}
+              isLoading={loadingKey === `${pkg.id}-${beat.id}`}
+              isDisabled={loadingKey !== null}
+            >
+              Buy ${pkg.individualPrice.toFixed(2)}
+            </Button>
+          </Flex>
+        </Box>
+      );
+    })}
+  </Grid>
+)}
 
-                  <Text fontSize="xs" color="gray.400">
-                    Individual beat
-                  </Text>
-                </Box>
-              </Flex>
-
-              {/* BEAT CONTROLS */}
-              <Flex
-                gap={2}
-                w={{ base: "100%", sm: "auto" }}
-              >
-                <Button
-                  flex="1"
-                  size="md"
-                  minH="44px"
-                  leftIcon={
-                    isCurrent && isPlaying ? <FaPause /> : <FaPlay />
-                  }
-                  onClick={() =>
-                    play({
-                      id: trackId,
-                      title: beat.name,
-                      url: beat.url,
-                      cover: pkg.coverUrl,
-                      peaks: beat.peaks,
-                    })
-                  }
-                  variant="outline"
-                  colorScheme="pink"
-                  borderRadius="lg"
-                >
-                  {isCurrent && isPlaying ? "Pause" : "Preview"}
-                </Button>
-
-                <Button
-                  flex="1"
-                  size="md"
-                  minH="44px"
-                  onClick={() => handlePurchase(pkg.id, beat.id)}
-                  isLoading={loadingKey === `${pkg.id}-${beat.id}`}
-                  loadingText="Loading..."
-                  isDisabled={loadingKey !== null}
-                  bgGradient="linear(to-r, purple.500, pink.500)"
-                  color="white"
-                  borderRadius="lg"
-                  _hover={{
-                    bgGradient: "linear(to-r, pink.400, purple.400)",
-                  }}
-                >
-                  Buy ${pkg.individualPrice.toFixed(2)}
-                </Button>
-              </Flex>
-            </Flex>
-          );
-        })}
-      </VStack>
     </Box>
   ))}
 </VStack>
